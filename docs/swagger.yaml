@@ -1,0 +1,272 @@
+basePath: /api/v1
+definitions:
+  subscriptions.AggregateResponse:
+    properties:
+      total_cost:
+        type: integer
+    type: object
+  subscriptions.CreateEntryData:
+    properties:
+      end_date:
+        type: string
+      price_in_rub:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        type: string
+      user_id:
+        type: string
+    type: object
+  subscriptions.FullEntryData:
+    properties:
+      end_date:
+        type: string
+      id:
+        type: string
+      price_in_rub:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        type: string
+      user_id:
+        type: string
+    type: object
+  subscriptions.ListEntries:
+    properties:
+      next_offset:
+        type: integer
+      subscriptions:
+        items:
+          $ref: '#/definitions/subscriptions.FullEntryData'
+        type: array
+    type: object
+  subscriptions.ResponseStatus:
+    properties:
+      err: {}
+      statusCode:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST API для агрегации подписок пользователей
+  title: Subscription Service API
+  version: "1.0"
+paths:
+  /subscriptions:
+    post:
+      consumes:
+      - application/json
+      description: Добавляет запись о новой подписке пользователя
+      parameters:
+      - description: Данные подписки
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/subscriptions.CreateEntryData'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/subscriptions.FullEntryData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Создать новую запись о подписке
+      tags:
+      - subscriptions
+  /subscriptions/:
+    get:
+      description: Возрвращает записи удвалетваряющие переданным условиям
+      parameters:
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        type: string
+      - description: название сервиса
+        in: query
+        name: service_name
+        type: string
+      - description: цена подписки
+        in: query
+        name: price_in_rub
+        type: integer
+      - description: ограничение на количество возвращаемых записей
+        in: query
+        name: limit
+        type: integer
+      - description: сдвиг от первой записи
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscriptions.ListEntries'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Возрвращает фильтрованные записи
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    delete:
+      description: Полностью удаляет запись по ее UUID
+      parameters:
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Удаляет запись по ее UUID
+      tags:
+      - subscriptions
+    get:
+      description: Получает запись о подписке по ее UUID
+      parameters:
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscriptions.FullEntryData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Получить запись о подписке по ее UUID
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      description: Поменять все поля записи с UUID = id на полученные
+      parameters:
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новые поля записи
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/subscriptions.CreateEntryData'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscriptions.FullEntryData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Обновить запись по uuid
+      tags:
+      - subscriptions
+  /subscriptions/aggregate:
+    get:
+      description: Возрвращает стоимость подписок определенного пользователя/пользователей
+        и сервиса/сервисов за определенный период
+      parameters:
+      - collectionFormat: csv
+        description: UUID пользователей
+        in: query
+        items:
+          type: string
+        name: users_ids
+        type: array
+      - collectionFormat: csv
+        description: названия сервисов
+        in: query
+        items:
+          type: string
+        name: services_names
+        type: array
+      - description: дата начала поиска
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: дата конца поиска
+        in: query
+        name: to
+        required: true
+        type: string
+      - description: включать неполные месяцы в стоимость (default = false)
+        in: query
+        name: include_partial_months
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscriptions.AggregateResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/subscriptions.ResponseStatus'
+      summary: Возвращает стоимость подписок
+      tags:
+      - subscriptions
+swagger: "2.0"
